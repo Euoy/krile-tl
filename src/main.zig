@@ -2,6 +2,7 @@ const std = @import("std");
 const win32 = @import("win32.zig");
 const memory_reader = @import("memory_reader.zig");
 const chat = @import("chat_reader.zig");
+const config = @import("config.zig");
 const Io = std.Io;
 
 const FFXIV_NAME: []const u8 = "ffxiv_dx11.exe";
@@ -12,15 +13,22 @@ pub fn main(init: std.process.Init) !void {
     var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
     const stdout_writer = &stdout_file_writer.interface;
     _ = win32.SetConsoleOutputCP(65001);
+    var waiting: bool = false;
+    const arena = init.arena.allocator();
+    const cfg = try config.load(io, arena, "sigs_and_offsets.json");
 
     const pid = while (true) {
         if (memory_reader.find_pid(FFXIV_NAME)) |p| {
             try stdout_writer.print("成功找到FFXIV PID: {}\n", .{p});
             try stdout_writer.flush();
+            waiting = false;
             break p;
         } else |_| {
-            try stdout_writer.print("等待遊戲開啟中...\n", .{});
-            try stdout_writer.flush();
+            if (!waiting) {
+                try stdout_writer.print("等待遊戲開啟中...\n", .{});
+                try stdout_writer.flush();
+                waiting = true;
+            }
             try io.sleep(.fromSeconds(1), .awake);
         }
     };
@@ -40,46 +48,21 @@ pub fn main(init: std.process.Init) !void {
     var old_text_buf: [1024]u8 = undefined;
     var old_text_len: usize = 0;
 
-    const framework_aob = [_]?u8{
-        0x48,
-        0x8B,
-        0x1D,
-        null,
-        null,
-        null,
-        null,
-        0x8B,
-        0x7C,
-        0x24,
-    };
-    const atk_stage_aob = [_]?u8{
-        0x48,
-        0x8B,
-        0x05,
-        null,
-        null,
-        null,
-        null,
-        0x4C,
-        0x8B,
-        0x40,
-        0x18,
-        0x45,
-        0x8B,
-        0x40,
-        0x18,
-    };
-    const fw_match = try memory_reader.scan_aob(handle, module.base, module.size, &framework_aob);
-    const fw_static = try memory_reader.resolve_rip(handle, fw_match, 3);
+    const fw_match = try memory_reader.scan_pattern(handle, module.base, module.size, cfg.framework.pattern);
+    const fw_static = try memory_reader.resolve_rip(handle, fw_match, cfg.framework.opcode_len);
 
-    const atk_match = try memory_reader.scan_aob(handle, module.base, module.size, &atk_stage_aob);
-    const atk_static = try memory_reader.resolve_rip(handle, atk_match, 3);
+    const atk_match = try memory_reader.scan_pattern(handle, module.base, module.size, cfg.atk_stage.pattern);
+    const atk_static = try memory_reader.resolve_rip(handle, atk_match, cfg.atk_stage.opcode_len);
 
     try stdout_writer.print("Framework 偏移: 0x{X}\n", .{fw_static - module.base});
     try stdout_writer.print("AtkStage  偏移: 0x{X}\n", .{atk_static - module.base});
     try stdout_writer.flush();
 
-    var chat_reader: chat.ChatReader = .{ .handle = handle, .fw_static = fw_static };
+    var chat_reader: chat.ChatReader = .{
+        .handle = handle,
+        .fw_static = fw_static,
+        .offsets = cfg.chat,
+    };
 
     while (true) {
         try io.sleep(.fromSeconds(1), .awake);

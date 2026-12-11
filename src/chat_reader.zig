@@ -1,11 +1,7 @@
 const std = @import("std");
 const win32 = @import("win32.zig");
 const memory_reader = @import("memory_reader.zig");
-
-const UI_MODULE_OFFSET: usize = 0x2B68;
-const INDEX_START_OFFSET: usize = 0x1B08;
-const INDEX_END_OFFSET: usize = 0x1B10;
-const TEXT_START_OFFSET: usize = 0x1B20;
+const config = @import("config.zig");
 
 pub const ChatTypes = enum(u16) {
     Say = 0x0A,
@@ -71,14 +67,15 @@ pub const ChatReader = struct {
     prev_end: usize = 0,
     initialized: bool = false,
     message_buf: [4096]u8 = undefined,
+    offsets: config.ChatOffsets,
 
     pub fn next_message(self: *ChatReader) !?ChatMessage {
         const framework = try memory_reader.read_int(usize, self.handle, self.fw_static);
-        const ui_module = try memory_reader.read_int(usize, self.handle, framework + UI_MODULE_OFFSET);
+        const ui_module = try memory_reader.read_int(usize, self.handle, framework + self.offsets.ui_module);
 
-        const index_start = try memory_reader.read_int(usize, self.handle, ui_module + INDEX_START_OFFSET);
-        const index_end = try memory_reader.read_int(usize, self.handle, ui_module + INDEX_END_OFFSET);
-        const message_start = try memory_reader.read_int(usize, self.handle, ui_module + TEXT_START_OFFSET);
+        const index_start = try memory_reader.read_int(usize, self.handle, ui_module + self.offsets.index_start);
+        const index_end = try memory_reader.read_int(usize, self.handle, ui_module + self.offsets.index_end);
+        const message_start = try memory_reader.read_int(usize, self.handle, ui_module + self.offsets.text_start);
         if (index_end < index_start) return null;
         const count = (index_end - index_start) / 4;
 

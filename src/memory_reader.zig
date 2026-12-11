@@ -1,7 +1,15 @@
 const std = @import("std");
 const win32 = @import("win32.zig");
 
-const errors = error{ ProcessNotFound, SnapshotFailed, ModuleNotFound, OpenProcessFailed, NullPointer, ReadFailed, PatternNotFound };
+const errors = error{
+    ProcessNotFound,
+    SnapshotFailed,
+    ModuleNotFound,
+    OpenProcessFailed,
+    NullPointer,
+    ReadFailed,
+    PatternNotFound,
+};
 
 // 因為從 win32 讀出來的 Process Name 是 u16 的寬字符，所以把它轉成 ascii 的 u8 來比
 fn process_name_eql(wide: []const u16, ascii: []const u8) bool {
@@ -99,7 +107,8 @@ pub fn read_bytes(handle: win32.HANDLE, addr: usize, buf: []u8) ![]u8 {
     return buf[0..bytes_read];
 }
 
-pub fn scan_aob(handle: win32.HANDLE, base: usize, module_size: usize, pattern: []const ?u8) !usize {
+// 以 64KB 為一次搜尋相同的 pattern
+pub fn scan_pattern(handle: win32.HANDLE, base: usize, module_size: usize, pattern: []const ?u8) !usize {
     const chunk_size: usize = 1024 * 64; // 64KB
     if (pattern.len == 0 or pattern.len >= chunk_size or module_size < pattern.len) return errors.PatternNotFound;
 

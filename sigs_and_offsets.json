@@ -1,0 +1,22 @@
+{
+  "framework": {
+    "pattern": "48 8B 1D ?? ?? ?? ?? 8B 7C 24",
+    "opcode_len": 3
+  },
+  "atk_stage": {
+    "pattern": "48 8B 05 ?? ?? ?? ?? 4C 8B 40 18 45 8B 40 18",
+    "opcode_len": 3
+  },
+  "chat": {
+    "ui_module": "0x2B68",
+    "index_start": "0x1B08",
+    "index_end": "0x1B10",
+    "text_start": "0x1B20"
+  },
+  "talk": {
+    "unit_manager": "0x20",
+    "loaded_units_entries": "0x6908",
+    "loaded_units_count": "0x7108",
+    "unit_name": "0x8"
+  }
+}
