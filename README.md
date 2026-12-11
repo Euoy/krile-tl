@@ -1,5 +1,4 @@
 # krile-tl
->Available at both [Codeberg](https://codeberg.org/Euoy/krile-tl) and [Github](https://github.com/Euoy/krile-tl).
 
 A Translator for Final Fantasy XIV.💜  
 正在施工中...
